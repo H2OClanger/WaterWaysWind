@@ -22,10 +22,13 @@ export function renderAppShell({ version }: AppShellOptions): string {
         <section class="map-panel" aria-label="WaterWaysWind map">
           <p id="map-keyboard-help" class="visually-hidden">Use arrow keys to pan the map, plus and minus to zoom, or use the map controls. Tap or click the map to update wind conditions for that point.</p>
           <div id="map" class="map" tabindex="0" aria-label="Interactive map centred on London" aria-describedby="map-keyboard-help"></div>
-          <aside class="wind-card" aria-label="Wind conditions">
-            <p class="wind-card__label" data-wind-location>Wind for London</p>
+          <aside class="wind-card" aria-label="Wind conditions" aria-live="polite" aria-busy="true">
+            <div class="wind-card__heading">
+              <p class="wind-card__label" data-wind-location>Wind for London</p>
+              <button type="button" class="wind-card__refresh" data-wind-action="refresh">Refresh</button>
+            </div>
             <p class="wind-card__reading" data-wind-reading>Loading wind…</p>
-            <p class="wind-card__detail">Modelled 10 m wind</p>
+            <p class="wind-card__detail">Modelled 10 m wind · <span data-wind-updated>Updating…</span></p>
             <ol class="wind-card__forecast" data-wind-forecast aria-label="Next twelve hours of wind"></ol>
             <p class="wind-card__source">Weather: <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>. Map selections are rounded to about 1 km. “Find me” stays on your device.</p>
           </aside>
