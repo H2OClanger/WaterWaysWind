@@ -16,7 +16,11 @@ export interface FetchResponse {
   json(): Promise<unknown>;
 }
 
-export type Fetcher = (input: string) => Promise<FetchResponse>;
+export interface FetchOptions {
+  readonly signal?: AbortSignal;
+}
+
+export type Fetcher = (input: string, options?: FetchOptions) => Promise<FetchResponse>;
 
 type OpenMeteoResponse = {
   current?: {
@@ -31,16 +35,28 @@ type OpenMeteoResponse = {
   };
 };
 
-/** Loads the current modelled 10 m wind for a supplied location. */
-export async function getCurrentWind(fetcher: Fetcher, { latitude, longitude }: WindLocation): Promise<WindReading> {
-  const parameters = new URLSearchParams({
+function createForecastUrl({ latitude, longitude }: WindLocation, parameters: Record<string, string>): string {
+  const search = new URLSearchParams({
     latitude: String(latitude),
     longitude: String(longitude),
-    current: 'wind_speed_10m,wind_direction_10m',
     wind_speed_unit: 'kn',
-    timezone: 'Europe/London'
+    timezone: 'Europe/London',
+    ...parameters
   });
-  const response = await fetcher(`https://api.open-meteo.com/v1/forecast?${parameters}`);
+
+  return `https://api.open-meteo.com/v1/forecast?${search}`;
+}
+
+/** Loads the current modelled 10 m wind for a supplied location. */
+export async function getCurrentWind(
+  fetcher: Fetcher,
+  location: WindLocation,
+  options: FetchOptions = {}
+): Promise<WindReading> {
+  const response = await fetcher(
+    createForecastUrl(location, { current: 'wind_speed_10m,wind_direction_10m' }),
+    options
+  );
 
   if (!response.ok) throw new Error('Wind data is unavailable.');
 
@@ -64,16 +80,18 @@ export async function getCurrentWind(fetcher: Fetcher, { latitude, longitude }: 
 }
 
 /** Loads the next twelve hourly modelled 10 m wind readings for a supplied location. */
-export async function getWindForecast(fetcher: Fetcher, { latitude, longitude }: WindLocation): Promise<readonly WindForecastPoint[]> {
-  const parameters = new URLSearchParams({
-    latitude: String(latitude),
-    longitude: String(longitude),
-    hourly: 'wind_speed_10m,wind_direction_10m',
-    forecast_hours: '12',
-    wind_speed_unit: 'kn',
-    timezone: 'Europe/London'
-  });
-  const response = await fetcher(`https://api.open-meteo.com/v1/forecast?${parameters}`);
+export async function getWindForecast(
+  fetcher: Fetcher,
+  location: WindLocation,
+  options: FetchOptions = {}
+): Promise<readonly WindForecastPoint[]> {
+  const response = await fetcher(
+    createForecastUrl(location, {
+      hourly: 'wind_speed_10m,wind_direction_10m',
+      forecast_hours: '12'
+    }),
+    options
+  );
 
   if (!response.ok) throw new Error('Wind forecast is unavailable.');
 
@@ -83,11 +101,7 @@ export async function getWindForecast(fetcher: Fetcher, { latitude, longitude }:
   const windSpeeds = hourly?.wind_speed_10m;
   const windDirections = hourly?.wind_direction_10m;
 
-  if (
-    !Array.isArray(times) ||
-    !Array.isArray(windSpeeds) ||
-    !Array.isArray(windDirections)
-  ) {
+  if (!Array.isArray(times) || !Array.isArray(windSpeeds) || !Array.isArray(windDirections)) {
     throw new Error('Wind forecast is unavailable.');
   }
 
