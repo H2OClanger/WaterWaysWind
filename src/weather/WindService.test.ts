@@ -17,6 +17,20 @@ describe('WindService', () => {
     });
   });
 
+  it('passes a cancellation signal through to the current-wind request', async () => {
+    const controller = new AbortController();
+    const fetcher = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        current: { wind_speed_10m: 12.4, wind_direction_10m: 236, time: '2026-10-27T12:00' }
+      })
+    });
+
+    await getCurrentWind(fetcher, { latitude: 51.5074, longitude: -0.1276 }, { signal: controller.signal });
+
+    expect(fetcher.mock.calls[0]?.[1]).toEqual({ signal: controller.signal });
+  });
+
   it('maps up to twelve hourly wind readings for a compact forecast', async () => {
     const fetcher = vi.fn().mockResolvedValue({
       ok: true,
