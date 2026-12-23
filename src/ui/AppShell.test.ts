@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderAppShell } from './AppShell';
 
 describe('renderAppShell', () => {
-  it('provides mobile-friendly, accessible controls for the map, location, and boating information', () => {
+  it('provides accessible map, weather, location, and boating controls', () => {
     const markup = renderAppShell({ version: '0.1.0' });
 
     expect(markup).toContain('href="#map"');
@@ -20,6 +20,9 @@ describe('renderAppShell', () => {
     expect(markup).toContain('data-wind-location');
     expect(markup).toContain('data-wind-reading');
     expect(markup).toContain('data-wind-forecast');
+    expect(markup).toContain('data-wind-updated');
+    expect(markup).toContain('data-wind-action="refresh"');
+    expect(markup).toContain('aria-live="polite"');
     expect(markup).toContain('Next twelve hours of wind');
     expect(markup).toContain('https://open-meteo.com/');
     expect(markup).toContain('Map selections are rounded to about 1 km');
